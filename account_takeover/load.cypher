@@ -24,7 +24,7 @@ FOR (p:Payee) REQUIRE p.payeeId IS UNIQUE;
 // === 1. Load Accounts ===
 // isTakeover and scenario are held-out ground truth for scoring the demo.
 // Don't use them as inputs to the embedding.
-LOAD CSV WITH HEADERS FROM 'https://raw.githubusercontent.com/neo4j-product-examples/aura-graph-analytics/refs/heads/account-takeover-fastpath/account_takeover/data/accounts.csv' AS row
+LOAD CSV WITH HEADERS FROM 'https://raw.githubusercontent.com/neo4j-product-examples/aura-graph-analytics/refs/heads/main/account_takeover/data/accounts.csv' AS row
 MERGE (a:Account {accountId: row.accountId})
 SET a.tenureDays = toInteger(row.tenureDays),
     a.segment = row.segment,
@@ -36,23 +36,23 @@ SET a.tenureDays = toInteger(row.tenureDays),
 // === 2. Load Devices ===
 // FastPath takes a single contextNodeLabel, so Device, IPAddress and Payee
 // all carry a shared :Context label.
-LOAD CSV WITH HEADERS FROM 'https://raw.githubusercontent.com/neo4j-product-examples/aura-graph-analytics/refs/heads/account-takeover-fastpath/account_takeover/data/devices.csv' AS row
+LOAD CSV WITH HEADERS FROM 'https://raw.githubusercontent.com/neo4j-product-examples/aura-graph-analytics/refs/heads/main/account_takeover/data/devices.csv' AS row
 MERGE (d:Device:Context {deviceId: row.deviceId})
 SET d.deviceType = row.deviceType;
 
 // === 3. Load IP addresses ===
-LOAD CSV WITH HEADERS FROM 'https://raw.githubusercontent.com/neo4j-product-examples/aura-graph-analytics/refs/heads/account-takeover-fastpath/account_takeover/data/ip_addresses.csv' AS row
+LOAD CSV WITH HEADERS FROM 'https://raw.githubusercontent.com/neo4j-product-examples/aura-graph-analytics/refs/heads/main/account_takeover/data/ip_addresses.csv' AS row
 MERGE (i:IPAddress:Context {ipAddress: row.ipAddress});
 
 // === 4. Load Payees ===
-LOAD CSV WITH HEADERS FROM 'https://raw.githubusercontent.com/neo4j-product-examples/aura-graph-analytics/refs/heads/account-takeover-fastpath/account_takeover/data/payees.csv' AS row
+LOAD CSV WITH HEADERS FROM 'https://raw.githubusercontent.com/neo4j-product-examples/aura-graph-analytics/refs/heads/main/account_takeover/data/payees.csv' AS row
 MERGE (p:Payee:Context {payeeId: row.payeeId});
 
 // === 5. Load Events and connect them to their Account ===
 // eventTypeCode is the categorical property (0 login, 1 password reset, 2 payee added,
 // 3 transfer, 4 profile change). features is the numeric vector:
 // [log-scaled amount, sin(hour of day), cos(hour of day)].
-LOAD CSV WITH HEADERS FROM 'https://raw.githubusercontent.com/neo4j-product-examples/aura-graph-analytics/refs/heads/account-takeover-fastpath/account_takeover/data/events.csv' AS row
+LOAD CSV WITH HEADERS FROM 'https://raw.githubusercontent.com/neo4j-product-examples/aura-graph-analytics/refs/heads/main/account_takeover/data/events.csv' AS row
 MATCH (a:Account {accountId: row.accountId})
 MERGE (e:Event {eventId: row.eventId})
 SET e.eventType = row.eventType,
@@ -63,19 +63,19 @@ SET e.eventType = row.eventType,
 MERGE (a)-[:HAS_EVENT]->(e);
 
 // === 6. Connect Events to Devices ===
-LOAD CSV WITH HEADERS FROM 'https://raw.githubusercontent.com/neo4j-product-examples/aura-graph-analytics/refs/heads/account-takeover-fastpath/account_takeover/data/events.csv' AS row
+LOAD CSV WITH HEADERS FROM 'https://raw.githubusercontent.com/neo4j-product-examples/aura-graph-analytics/refs/heads/main/account_takeover/data/events.csv' AS row
 MATCH (e:Event {eventId: row.eventId})
 MATCH (d:Device {deviceId: row.deviceId})
 MERGE (e)-[:USED_DEVICE]->(d);
 
 // === 7. Connect Events to IP addresses ===
-LOAD CSV WITH HEADERS FROM 'https://raw.githubusercontent.com/neo4j-product-examples/aura-graph-analytics/refs/heads/account-takeover-fastpath/account_takeover/data/events.csv' AS row
+LOAD CSV WITH HEADERS FROM 'https://raw.githubusercontent.com/neo4j-product-examples/aura-graph-analytics/refs/heads/main/account_takeover/data/events.csv' AS row
 MATCH (e:Event {eventId: row.eventId})
 MATCH (i:IPAddress {ipAddress: row.ipAddress})
 MERGE (e)-[:FROM_IP]->(i);
 
 // === 8. Connect payment events to Payees (empty payeeId = no payee) ===
-LOAD CSV WITH HEADERS FROM 'https://raw.githubusercontent.com/neo4j-product-examples/aura-graph-analytics/refs/heads/account-takeover-fastpath/account_takeover/data/events.csv' AS row
+LOAD CSV WITH HEADERS FROM 'https://raw.githubusercontent.com/neo4j-product-examples/aura-graph-analytics/refs/heads/main/account_takeover/data/events.csv' AS row
 WITH row WHERE row.payeeId IS NOT NULL AND row.payeeId <> ''
 MATCH (e:Event {eventId: row.eventId})
 MATCH (p:Payee {payeeId: row.payeeId})
